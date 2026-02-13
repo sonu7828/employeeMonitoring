@@ -60,6 +60,33 @@ const EmployeeRow = ({ employee, onSelect }) => (
 
 export function EmployeeManagement() {
     const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [filterStatus, setFilterStatus] = useState('All'); // All, online, idle, offline
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [localEmployees, setLocalEmployees] = useState(employees);
+
+    const filteredEmployees = localEmployees.filter(emp => {
+        const matchesSearch = emp.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            emp.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            emp.department.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesFilter = filterStatus === 'All' || emp.status === filterStatus.toLowerCase();
+        return matchesSearch && matchesFilter;
+    });
+
+    const handleAddEmployee = (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const newEmp = {
+            id: Date.now(),
+            name: formData.get('name'),
+            role: formData.get('role'),
+            department: formData.get('department'),
+            status: 'offline',
+            avatar: `https://i.pravatar.cc/150?u=${Date.now()}`
+        };
+        setLocalEmployees([newEmp, ...localEmployees]);
+        setShowAddModal(false);
+    };
 
     return (
         <div className="relative space-y-6">
@@ -69,22 +96,36 @@ export function EmployeeManagement() {
                     <p className="text-slate-500 dark:text-slate-400">Manage your team and their monitoring permissions.</p>
                 </div>
                 <div className="flex gap-3">
-                    <button className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium dark:bg-slate-900 dark:border-slate-800">
-                        <Filter size={18} /> Filters
-                    </button>
-                    <button className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
+                    <div className="relative">
+                        <select
+                            onChange={(e) => setFilterStatus(e.target.value)}
+                            className="appearance-none flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 pr-10 text-sm font-medium dark:bg-slate-900 dark:border-slate-800 focus:outline-none focus:border-primary-500"
+                        >
+                            <option value="All">All Statuses</option>
+                            <option value="Online">Online</option>
+                            <option value="Idle">Idle</option>
+                            <option value="Offline">Offline</option>
+                        </select>
+                        <ChevronRight size={14} className="absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-slate-400 pointer-events-none" />
+                    </div>
+                    <button
+                        onClick={() => setShowAddModal(true)}
+                        className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors shadow-lg shadow-primary-200 dark:shadow-none"
+                    >
                         <Plus size={18} /> Add Employee
                     </button>
                 </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm overflow-hidden">
+                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
                     <div className="relative max-w-md">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                         <input
                             type="text"
                             placeholder="Search by name, role, or team..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
                         />
                     </div>
@@ -101,13 +142,59 @@ export function EmployeeManagement() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                            {employees.concat(employees).map((emp, i) => (
-                                <EmployeeRow key={`${emp.id}-${i}`} employee={emp} onSelect={setSelectedEmployee} />
+                            {filteredEmployees.map((emp) => (
+                                <EmployeeRow key={emp.id} employee={emp} onSelect={setSelectedEmployee} />
                             ))}
+                            {filteredEmployees.length === 0 && (
+                                <tr>
+                                    <td colSpan="5" className="px-6 py-12 text-center text-slate-400">
+                                        No employees found matching your criteria.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>
             </div>
+
+            {/* Add Employee Modal */}
+            {showAddModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-bold">Add New Employee</h3>
+                            <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600">
+                                <Plus size={24} className="rotate-45" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleAddEmployee} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Full Name</label>
+                                <input required name="name" type="text" placeholder="e.g. Robert Fox" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Job Role</label>
+                                <input required name="role" type="text" placeholder="e.g. Senior Developer" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Department</label>
+                                <select required name="department" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800">
+                                    <option value="Engineering">Engineering</option>
+                                    <option value="Product">Product</option>
+                                    <option value="Design">Design</option>
+                                    <option value="Marketing">Marketing</option>
+                                    <option value="Legal">Legal</option>
+                                </select>
+                            </div>
+                            <div className="pt-4">
+                                <button type="submit" className="w-full py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-200">
+                                    Authorize & Add Employee
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* Profile Drawer Overlay */}
             {selectedEmployee && (
