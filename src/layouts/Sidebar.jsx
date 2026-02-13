@@ -48,16 +48,19 @@ export function Sidebar({ collapsed, setCollapsed, onMobileClose }) {
                 collapsed ? "lg:w-20" : "lg:w-64"
             )}
         >
-            <div className="flex h-16 items-center justify-between px-4 mt-2">
+            <div className="flex h-16 items-center justify-between px-4 mt-6">
                 {!collapsed && (
-                    <div className="flex items-center gap-2 font-bold text-primary-600 dark:text-primary-400">
-                        <Monitor size={32} />
-                        <span className="text-xl">GuardEye</span>
+                    <div className="group cursor-pointer">
+                        <h2 className="text-2xl font-black leading-none tracking-tighter bg-gradient-to-r from-primary-600 via-primary-400 to-primary-600 bg-[length:200%_auto] animate-gradient-x bg-clip-text text-transparent transition-transform duration-300 group-hover:scale-105 group-hover:brightness-110">
+                            EMPLOYEE<br />
+                            MANAGEMENT
+                        </h2>
+                        <div className="h-1 w-0 bg-primary-600 transition-all duration-300 group-hover:w-full mt-1 rounded-full opacity-50"></div>
                     </div>
                 )}
                 {collapsed && (
-                    <div className="mx-auto text-primary-600 dark:text-primary-400">
-                        <Monitor size={32} />
+                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-600 to-primary-500 text-white shadow-lg shadow-primary-500/30 transition-transform duration-300 hover:scale-110 hover:rotate-3 cursor-pointer">
+                        <span className="text-xl font-black italic tracking-tighter">E</span>
                     </div>
                 )}
                 <button

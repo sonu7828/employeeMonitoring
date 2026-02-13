@@ -81,7 +81,7 @@ export function Settings() {
 
                 <div className="rounded-2xl bg-primary-600 p-6 text-white overflow-hidden relative">
                     <div className="relative z-10">
-                        <h3 className="text-lg font-bold mb-2">GuardEye Pro</h3>
+                        <h3 className="text-xl font-black tracking-tight mb-2 uppercase">EMPLOYEE MANAGEMENT PRO</h3>
                         <p className="text-sm opacity-90 mb-6">Upgrade to unlock advanced AI analytics and 24/7 priority support.</p>
                         <button className="w-full rounded-xl bg-white py-3 text-sm font-bold text-primary-600 hover:bg-slate-50 transition-colors">Upgrade Now</button>
                     </div>

@@ -43,6 +43,39 @@ const StatCard = ({ title, value, icon: Icon, trend, color }) => (
 );
 
 export function Dashboard() {
+    const handleExport = () => {
+        const data = employees.map(emp => ({
+            ID: emp.id,
+            Name: emp.name,
+            Role: emp.role,
+            Department: emp.department,
+            Status: emp.status
+        }));
+
+        const csvRows = [];
+        const headers = Object.keys(data[0]);
+        csvRows.push(headers.join(','));
+
+        for (const row of data) {
+            const values = headers.map(header => {
+                const val = row[header];
+                return `"${val}"`;
+            });
+            csvRows.push(values.join(','));
+        }
+
+        const csvContent = csvRows.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `EMS_Report_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     return (
         <div className="space-y-8 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -51,8 +84,13 @@ export function Dashboard() {
                     <p className="text-sm text-slate-500 dark:text-slate-400">Real-time monitoring and productivity insights.</p>
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto">
-                    <button className="flex-1 sm:flex-none rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs md:text-sm font-medium dark:bg-slate-900 dark:border-slate-800">Export Report</button>
-                    <button className="flex-1 sm:flex-none rounded-lg bg-primary-600 px-4 py-2 text-xs md:text-sm font-medium text-white hover:bg-primary-700 transition-colors">Download Apps</button>
+                    <button
+                        onClick={handleExport}
+                        className="flex-1 sm:flex-none rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs md:text-sm font-medium dark:bg-slate-900 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                    >
+                        Export Report
+                    </button>
+                    {/* <button className="flex-1 sm:flex-none rounded-lg bg-primary-600 px-4 py-2 text-xs md:text-sm font-medium text-white hover:bg-primary-700 transition-colors">Download Apps</button> */}
                 </div>
             </div>
 
