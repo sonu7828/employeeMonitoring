@@ -129,20 +129,9 @@ export function Settings() {
 
                 <div className="rounded-2xl bg-gradient-to-br from-primary-600 to-indigo-700 p-6 text-white overflow-hidden relative shadow-xl shadow-primary-100 dark:shadow-none">
                     <div className="relative z-10">
-<<<<<<< HEAD
                         <h3 className="text-xl font-black tracking-tight mb-2 uppercase">EMPLOYEE MANAGEMENT PRO</h3>
                         <p className="text-sm opacity-90 mb-6">Upgrade to unlock advanced AI analytics and 24/7 priority support.</p>
                         <button className="w-full rounded-xl bg-white py-3 text-sm font-bold text-primary-600 hover:bg-slate-50 transition-colors">Upgrade Now</button>
-=======
-                        <h3 className="text-lg font-bold mb-2">GuardEye Pro</h3>
-                        <p className="text-sm opacity-90 mb-6">Upgrade to unlock advanced AI analytics, unlimited history, and 24/7 priority support.</p>
-                        <button
-                            onClick={() => alert('Redirecting to secure payment portal...')}
-                            className="w-full rounded-xl bg-white py-3 text-sm font-bold text-primary-600 hover:bg-slate-50 transition-all transform active:scale-95 shadow-lg group"
-                        >
-                            Upgrade Now <ChevronRight size={16} className="inline ml-1 group-hover:translate-x-1 transition-transform" />
-                        </button>
->>>>>>> 5ba655e480863e4a59432d26f5a6a4a4a9aa744b
                     </div>
                     <SettingsIcon size={120} className="absolute -bottom-10 -right-10 opacity-10 rotate-12" />
                 </div>
