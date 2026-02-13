@@ -13,7 +13,9 @@ import {
     ChevronDown,
     Flag,
     Zap,
-    Users
+    Users,
+    Trash2,
+    Edit2
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -52,9 +54,147 @@ const KPICard = ({ title, value, subValue, trend, icon: Icon, color }) => (
 export function TasksProjects() {
     const [activeView, setActiveView] = useState('board'); // board, logs, analytics, kpis
     const [searchQuery, setSearchQuery] = useState('');
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
+    const [filterStatus, setFilterStatus] = useState('All');
+    const [filterPriority, setFilterPriority] = useState('All');
+    const [showAddProjectModal, setShowAddProjectModal] = useState(false);
+    const [showLogWorkModal, setShowLogWorkModal] = useState(false);
+    const [editingLog, setEditingLog] = useState(null);
+    const [activeLogMenu, setActiveLogMenu] = useState(null);
+    const [localProjects, setLocalProjects] = useState(projects);
+    const [localTasks, setLocalTasks] = useState(detailedTasks);
+    const [localWorkLogs, setLocalWorkLogs] = useState(workLogs);
+
+    const handleDeleteLog = (id) => {
+        setLocalWorkLogs(localWorkLogs.filter(log => log.id !== id));
+        setActiveLogMenu(null);
+    };
+
+    const filteredTasks = localTasks.filter(task => {
+        const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            task.project.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            task.assignee.toLowerCase().includes(searchQuery.toLowerCase());
+
+        const matchesStatus = filterStatus === 'All' || task.status === filterStatus;
+        const matchesPriority = filterPriority === 'All' || task.priority === filterPriority;
+
+        return matchesSearch && matchesStatus && matchesPriority;
+    });
+
+    const handleAddProject = (newProject) => {
+        setLocalProjects([{ ...newProject, id: Date.now(), progress: 0, color: 'bg-primary-500' }, ...localProjects]);
+        setShowAddProjectModal(false);
+    };
+
+    const handleLogWork = (logData) => {
+        if (editingLog) {
+            setLocalWorkLogs(localWorkLogs.map(log =>
+                log.id === editingLog.id ? { ...log, ...logData } : log
+            ));
+        } else {
+            setLocalWorkLogs([{ ...logData, id: Date.now(), date: new Date().toISOString().split('T')[0], employee: 'You' }, ...localWorkLogs]);
+        }
+        setShowLogWorkModal(false);
+        setEditingLog(null);
+    };
+
+    const handleExportRatings = () => {
+        const headers = ["Employee,Reliability,Timeliness,Productivity,Overall Score"];
+        const rows = performanceKPIs.map(kpi =>
+            `${kpi.employee},${kpi.reliability}%,${kpi.timeliness}%,${kpi.productivity}%,${kpi.overall}`
+        );
+        const csvContent = "data:text/csv;charset=utf-8," + headers.concat(rows).join("\n");
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "performance_ratings.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     return (
         <div className="space-y-6 pb-20">
+            {/* Add Project Modal */}
+            {showAddProjectModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+                    <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-bold text-slate-900 dark:text-white">Create New Project</h3>
+                            <button onClick={() => setShowAddProjectModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                                <Plus size={24} className="rotate-45" />
+                            </button>
+                        </div>
+                        <form onSubmit={(e) => {
+                            e.preventDefault();
+                            const formData = new FormData(e.target);
+                            handleAddProject({
+                                name: formData.get('name'),
+                                client: formData.get('client'),
+                                status: 'On Track'
+                            });
+                        }} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Project Name</label>
+                                <input required name="name" type="text" placeholder="e.g. Website Redesign" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Client</label>
+                                <input required name="client" type="text" placeholder="e.g. Acme Corp" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                            </div>
+                            <div className="pt-4">
+                                <button type="submit" className="w-full py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-200 dark:shadow-none">
+                                    Create Project
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Log Work Modal */}
+            {(showLogWorkModal || editingLog) && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+                    <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-bold text-slate-900 dark:text-white">{editingLog ? 'Edit Work Narrative' : 'Log Work Narrative'}</h3>
+                            <button onClick={() => { setShowLogWorkModal(false); setEditingLog(null); }} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                                <Plus size={24} className="rotate-45" />
+                            </button>
+                        </div>
+                        <form onSubmit={(e) => {
+                            e.preventDefault();
+                            const formData = new FormData(e.target);
+                            handleLogWork({
+                                task: formData.get('task'),
+                                duration: formData.get('duration'),
+                                description: formData.get('description')
+                            });
+                        }} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Task</label>
+                                <input required name="task" type="text" defaultValue={editingLog?.task} placeholder="e.g. Code Refactoring" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Duration</label>
+                                    <input required name="duration" type="text" defaultValue={editingLog?.duration} placeholder="e.g. 2h 30m" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Description</label>
+                                <textarea required name="description" defaultValue={editingLog?.description} rows="3" placeholder="What did you work on?" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white resize-none"></textarea>
+                            </div>
+                            <div className="pt-4">
+                                <button type="submit" className="w-full py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-200 dark:shadow-none">
+                                    {editingLog ? 'Update Entry' : 'Log Activity'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Tasks & Projects</h1>
@@ -112,9 +252,56 @@ export function TasksProjects() {
                                             onChange={(e) => setSearchQuery(e.target.value)}
                                         />
                                     </div>
-                                    <button className="h-9 px-3 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 flex items-center gap-2 text-xs font-bold dark:border-slate-700 dark:hover:bg-slate-800">
-                                        <Filter size={14} /> Filter
-                                    </button>
+                                    <div className="relative">
+                                        <button
+                                            onClick={() => setIsFilterOpen(!isFilterOpen)}
+                                            className={cn("h-9 px-3 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 flex items-center gap-2 text-xs font-bold dark:border-slate-700 dark:hover:bg-slate-800", (filterStatus !== 'All' || filterPriority !== 'All') && "border-primary-500 text-primary-600 bg-primary-50")}
+                                        >
+                                            <Filter size={14} /> Filter
+                                        </button>
+                                        {isFilterOpen && (
+                                            <div className="absolute right-0 top-full mt-2 w-56 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-10 animate-in fade-in slide-in-from-top-2">
+                                                <div className="space-y-4">
+                                                    <div>
+                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Status</label>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {['All', 'In Progress', 'Completed'].map(status => (
+                                                                <button
+                                                                    key={status}
+                                                                    onClick={() => setFilterStatus(status)}
+                                                                    className={cn("px-2 py-1 rounded-md text-[10px] font-bold", filterStatus === status ? "bg-primary-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400")}
+                                                                >
+                                                                    {status}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Priority</label>
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {['All', 'High', 'Medium', 'Critical'].map(priority => (
+                                                                <button
+                                                                    key={priority}
+                                                                    onClick={() => setFilterPriority(priority)}
+                                                                    className={cn("px-2 py-1 rounded-md text-[10px] font-bold", filterPriority === priority ? "bg-primary-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400")}
+                                                                >
+                                                                    {priority}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                        <button
+                                                            onClick={() => { setFilterStatus('All'); setFilterPriority('All'); setIsFilterOpen(false); }}
+                                                            className="text-[10px] font-bold text-slate-400 hover:text-primary-600"
+                                                        >
+                                                            Reset Filters
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -130,16 +317,19 @@ export function TasksProjects() {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
-                                        {detailedTasks.map(task => (
+                                        {filteredTasks.length > 0 ? filteredTasks.map(task => (
                                             <tr key={task.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                                                 <td className="py-4">
                                                     <p className="text-sm font-bold text-slate-900 dark:text-white">{task.title}</p>
                                                     <p className="text-[10px] text-slate-500">Due: {task.dueDate}</p>
                                                 </td>
                                                 <td className="py-4">
-                                                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                                    <button
+                                                        onClick={() => setSearchQuery(task.project)}
+                                                        className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-primary-50 hover:text-primary-600 transition-colors"
+                                                    >
                                                         {task.project}
-                                                    </span>
+                                                    </button>
                                                 </td>
                                                 <td className="py-4">
                                                     <div className="flex items-center gap-2">
@@ -166,7 +356,13 @@ export function TasksProjects() {
                                                     </span>
                                                 </td>
                                             </tr>
-                                        ))}
+                                        )) : (
+                                            <tr>
+                                                <td colSpan="5" className="py-12 text-center text-slate-400 text-sm">
+                                                    No assignments found matching your criteria.
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
@@ -177,7 +373,7 @@ export function TasksProjects() {
                         <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 shadow-sm">
                             <h3 className="text-lg font-bold mb-4">Project Milestones</h3>
                             <div className="space-y-6">
-                                {projects.map(project => (
+                                {localProjects.map(project => (
                                     <div key={project.id} className="space-y-2">
                                         <div className="flex items-center justify-between">
                                             <div>
@@ -203,7 +399,10 @@ export function TasksProjects() {
                                     </div>
                                 ))}
                             </div>
-                            <button className="w-full mt-6 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 py-3 text-sm font-bold text-slate-500 hover:border-primary-500 hover:text-primary-600 transition-all">
+                            <button
+                                onClick={() => setShowAddProjectModal(true)}
+                                className="w-full mt-6 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 py-3 text-sm font-bold text-slate-500 hover:border-primary-500 hover:text-primary-600 transition-all"
+                            >
                                 <Plus size={18} /> Add Project
                             </button>
                         </div>
@@ -216,14 +415,24 @@ export function TasksProjects() {
                     <div className="flex items-center justify-between mb-6">
                         <h3 className="text-lg font-bold">Daily Work Narrative</h3>
                         <div className="flex items-center gap-2">
-                            <button className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><Calendar size={18} /></button>
-                            <button className="px-4 py-2 bg-primary-600 text-white rounded-xl text-sm font-bold hover:bg-primary-700 transition-colors flex items-center gap-2">
+                            <div className="relative">
+                                <button
+                                    onClick={() => alert('Date filtering feature coming soon!')}
+                                    className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+                                >
+                                    <Calendar size={18} />
+                                </button>
+                            </div>
+                            <button
+                                onClick={() => setShowLogWorkModal(true)}
+                                className="px-4 py-2 bg-primary-600 text-white rounded-xl text-sm font-bold hover:bg-primary-700 transition-colors flex items-center gap-2"
+                            >
                                 <Plus size={16} /> Log Work
                             </button>
                         </div>
                     </div>
                     <div className="space-y-4">
-                        {workLogs.map(log => (
+                        {localWorkLogs.map(log => (
                             <div key={log.id} className="flex gap-4 p-4 rounded-2xl border border-slate-50 bg-slate-50/50 dark:border-slate-800/50 dark:bg-slate-800/20 group hover:border-primary-100 dark:hover:border-primary-900 transition-all">
                                 <div className="h-12 w-12 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex flex-col items-center justify-center shadow-sm">
                                     <p className="text-[10px] font-bold text-slate-400 uppercase">{log.date.split('-')[1]}</p>
@@ -239,9 +448,34 @@ export function TasksProjects() {
                                         <Users size={12} /> {log.employee}
                                     </div>
                                 </div>
-                                <button className="self-start p-1.5 text-slate-400 hover:text-slate-600 transition-colors">
-                                    <MoreHorizontal size={18} />
-                                </button>
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setActiveLogMenu(activeLogMenu === log.id ? null : log.id)}
+                                        className={cn("self-start p-1.5 rounded-lg transition-colors", activeLogMenu === log.id ? "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white" : "text-slate-400 hover:text-slate-600")}
+                                    >
+                                        <MoreHorizontal size={18} />
+                                    </button>
+
+                                    {activeLogMenu === log.id && (
+                                        <>
+                                            <div className="fixed inset-0 z-10" onClick={() => setActiveLogMenu(null)} />
+                                            <div className="absolute right-0 top-full mt-1 w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-20 py-1 overflow-hidden animate-in fade-in slide-in-from-top-1">
+                                                <button
+                                                    onClick={() => { setEditingLog(log); setActiveLogMenu(null); }}
+                                                    className="w-full px-4 py-2 text-left text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                                                >
+                                                    <Edit2 size={12} /> Edit
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteLog(log.id)}
+                                                    className="w-full px-4 py-2 text-left text-xs font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 flex items-center gap-2"
+                                                >
+                                                    <Trash2 size={12} /> Delete
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>
@@ -309,7 +543,10 @@ export function TasksProjects() {
                 <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden dark:border-slate-800 dark:bg-slate-900">
                     <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                         <h3 className="text-lg font-bold">Employee Performance KPIs</h3>
-                        <button className="flex items-center gap-2 text-primary-600 text-sm font-bold hover:underline">
+                        <button
+                            onClick={handleExportRatings}
+                            className="flex items-center gap-2 text-primary-600 text-sm font-bold hover:underline"
+                        >
                             Export Ratings <ChevronDown size={14} />
                         </button>
                     </div>

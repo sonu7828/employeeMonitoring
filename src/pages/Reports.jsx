@@ -74,6 +74,21 @@ export function Reports() {
     const [activeTab, setActiveTab] = useState('overview'); // overview, generator, timesheets, heatmap
     const [searchQuery, setSearchQuery] = useState('');
 
+    const handleExport = (data, filename) => {
+        const headers = ["ID,Employee,Hours,Overtime,Gross Pay"];
+        const rows = data.map(item =>
+            `${item.id},${item.employee},${item.totalHours}h,${item.overTime}h,${item.grossPay}`
+        );
+        const csvContent = "data:text/csv;charset=utf-8," + headers.concat(rows).join("\n");
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `${filename}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     return (
         <div className="space-y-6 pb-20">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -187,17 +202,29 @@ export function Reports() {
                 </div>
             )}
 
-            {activeTab === 'timesheets' && (activeTab === 'timesheets' && (
+            {activeTab === 'timesheets' && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                         <div>
                             <h3 className="text-lg font-bold">Payroll-Ready Timesheets</h3>
                             <p className="text-sm text-slate-500">Period: Feb 01, 2026 - Feb 15, 2026</p>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <button className="flex items-center gap-2 h-10 px-4 bg-slate-900 dark:bg-white dark:text-slate-900 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                                <input
+                                    type="text"
+                                    placeholder="Search employee..."
+                                    className="h-10 pl-10 pr-4 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 w-full sm:w-64"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                            <button
+                                onClick={() => handleExport(payrollTimesheets, 'all_timesheets')}
+                                className="flex items-center gap-2 h-10 px-4 bg-slate-900 dark:bg-white dark:text-slate-900 text-white rounded-xl text-sm font-bold hover:shadow-lg transition-all"
+                            >
                                 <Download size={18} /> Export All
-                                <ChevronDown size={14} />
                             </button>
                         </div>
                     </div>
@@ -215,26 +242,45 @@ export function Reports() {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
-                                {payrollTimesheets.map(row => (
+                                {payrollTimesheets.filter(row => row.employee.toLowerCase().includes(searchQuery.toLowerCase())).map(row => (
                                     <tr key={row.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                                        <td className="py-4 font-bold text-sm">{row.employee}</td>
+                                        <td className="py-4 font-bold text-sm text-slate-900 dark:text-white">{row.employee}</td>
                                         <td className="py-4 text-sm text-slate-500">80.00h</td>
-                                        <td className="py-4 text-sm font-bold">{row.totalHours}h</td>
+                                        <td className="py-4 text-sm font-bold text-slate-900 dark:text-white">{row.totalHours}h</td>
                                         <td className="py-4 text-sm text-amber-600 font-bold">{row.overTime}h</td>
                                         <td className="py-4 text-sm font-bold text-slate-900 dark:text-white">{row.grossPay}</td>
                                         <td className="py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
-                                                <button title="Export PDF" className="p-2 text-slate-400 hover:text-red-500 transition-colors"><FileText size={18} /></button>
-                                                <button title="Export Excel" className="p-2 text-slate-400 hover:text-emerald-500 transition-colors"><FileSpreadsheet size={18} /></button>
+                                                <button
+                                                    onClick={() => handleExport([row], `${row.employee.replace(' ', '_')}_report`)}
+                                                    title="Export PDF"
+                                                    className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                                                >
+                                                    <FileText size={18} />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleExport([row], `${row.employee.replace(' ', '_')}_timesheet`)}
+                                                    title="Export Excel"
+                                                    className="p-2 text-slate-400 hover:text-emerald-500 transition-colors"
+                                                >
+                                                    <FileSpreadsheet size={18} />
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
                                 ))}
+                                {payrollTimesheets.filter(row => row.employee.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 && (
+                                    <tr>
+                                        <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
+                                            No timesheets found matching "{searchQuery}"
+                                        </td>
+                                    </tr>
+                                )}
                             </tbody>
                         </table>
                     </div>
                 </div>
-            ))}
+            )}
 
             {activeTab === 'heatmap' && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 shadow-sm">

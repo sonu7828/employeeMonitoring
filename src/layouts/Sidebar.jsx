@@ -35,16 +35,17 @@ const navItems = [
     { name: 'Payroll', icon: CreditCard, path: '/payroll' },
     { name: 'Alerts', icon: Bell, path: '/alerts' },
     { name: 'Employees', icon: Users, path: '/employees' },
-    { name: 'Settings', icon: Settings, path: '/settings' },
     { name: 'Compliance', icon: ShieldCheck, path: '/compliance' },
+    { name: 'Settings', icon: Settings, path: '/settings' },
 ];
 
 export function Sidebar({ collapsed, setCollapsed, onMobileClose }) {
     return (
         <aside
             className={cn(
-                "fixed left-0 top-0 z-40 h-screen transition-all duration-300 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900",
-                collapsed ? "w-20" : "w-64"
+                "h-full border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all duration-300 ease-in-out",
+                "w-[80vw] max-w-[300px] lg:max-w-none",
+                collapsed ? "lg:w-20" : "lg:w-64"
             )}
         >
             <div className="flex h-16 items-center justify-between px-4 mt-2">
@@ -72,6 +73,7 @@ export function Sidebar({ collapsed, setCollapsed, onMobileClose }) {
                     <NavLink
                         key={item.name}
                         to={item.path}
+                        onClick={onMobileClose}
                         className={({ isActive }) => cn(
                             "flex items-center gap-3 rounded-lg px-3 py-2.5 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-50",
                             isActive && "bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400",
