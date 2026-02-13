@@ -10,6 +10,9 @@ import { Attendance } from './pages/Attendance';
 import { LocationTracking } from './pages/LocationTracking';
 import { TasksProjects } from './pages/TasksProjects';
 import { Reports } from './pages/Reports';
+import { Payroll } from './pages/Payroll';
+import { Alerts } from './pages/Alerts';
+import { Compliance } from './pages/Compliance';
 
 // Placeholder common for all pages until they are implemented
 const Placeholder = ({ name }) => (
@@ -32,11 +35,11 @@ function App() {
                     <Route path="/location" element={<LocationTracking />} />
                     <Route path="/tasks" element={<TasksProjects />} />
                     <Route path="/reports" element={<Reports />} />
-                    <Route path="/payroll" element={<Placeholder name="Payroll" />} />
-                    <Route path="/alerts" element={<Placeholder name="Alerts" />} />
+                    <Route path="/payroll" element={<Payroll />} />
+                    <Route path="/alerts" element={<Alerts />} />
                     <Route path="/employees" element={<EmployeeManagement />} />
                     <Route path="/settings" element={<Settings />} />
-                    <Route path="/compliance" element={<Placeholder name="Compliance" />} />
+                    <Route path="/compliance" element={<Compliance />} />
                 </Routes>
             </DashboardLayout>
         </Router>
