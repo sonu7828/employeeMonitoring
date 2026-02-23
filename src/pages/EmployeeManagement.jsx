@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Search,
     Filter,
@@ -10,62 +10,319 @@ import {
     Shield,
     Calendar,
     ChevronRight,
-    X
+    X,
+    Eye,
+    ShieldCheck,
+    Lock,
+    Clock,
+    UserCheck,
+    Info,
+    ChevronDown,
+    EyeOff
 } from 'lucide-react';
-import { employees } from '../data/mockData';
+import { useRealTime } from '../hooks/RealTimeContext';
+import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
-const EmployeeRow = ({ employee, onSelect }) => (
-    <tr
-        className="group hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-colors"
-        onClick={() => onSelect(employee)}
-    >
-        <td className="px-6 py-4">
-            <div className="flex items-center gap-3">
-                <div className="h-10 w-10 shrink-0 rounded-full border border-slate-200 p-0.5 dark:border-slate-700">
-                    <img src={employee.avatar} className="h-full w-full rounded-full object-cover" alt="" />
-                </div>
-                <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[120px] md:max-w-none">{employee.name}</p>
-                    <p className="text-xs text-slate-500 truncate max-w-[120px] md:max-w-none">{employee.role}</p>
-                </div>
-            </div>
-        </td>
-        <td className="px-6 py-4 hidden sm:table-cell">
-            <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">{employee.department}</span>
-        </td>
-        <td className="px-6 py-4">
-            <div className="flex items-center gap-1.5">
-                <div className={`h-2 w-2 rounded-full ${employee.status === 'online' ? 'bg-emerald-500' :
-                    employee.status === 'idle' ? 'bg-amber-500' : 'bg-slate-300'
-                    }`}></div>
-                <span className="text-xs font-semibold uppercase tracking-tighter text-slate-500">{employee.status}</span>
-            </div>
-        </td>
-        <td className="px-6 py-4 hidden md:table-cell">
-            <div className="flex -space-x-2">
-                {[1, 2, 3].map(i => (
-                    <div key={i} className="h-6 w-6 rounded-full border-2 border-white bg-slate-100 p-0.5 dark:border-slate-900 border-none">
-                        <Shield size={12} className="text-slate-400" />
+const cn = (...inputs) => twMerge(clsx(inputs));
+
+// --- New Components for Privacy Controls ---
+
+const TransparencyModal = ({ isOpen, onClose, employee }) => {
+    if (!isOpen || !employee) return null;
+
+    const dataTypes = [
+        { name: 'Application Tracking', status: 'Enabled', desc: 'Records active window titles and usage duration.' },
+        { name: 'Screenshot Monitoring', status: 'Smart Blur', desc: 'Captures screen every 5-10 mins with sensitive data blurring.' },
+        { name: 'Location Tracking', status: 'Shift Only', desc: 'GPS tracking active only during designated work hours.' },
+        { name: 'Activity Levels', status: 'Enabled', desc: 'Keystroke and mouse movement frequency (no logging).' }
+    ];
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+            <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl border border-white/50 dark:border-slate-800 animate-in zoom-in-95 duration-300">
+                <div className="flex items-center justify-between mb-8">
+                    <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-2xl bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center text-primary-600 shadow-sm">
+                            <Eye size={24} />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-slate-900 dark:text-white leading-none">Transparency Dashboard</h3>
+                            <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">{employee.name}</p>
+                        </div>
                     </div>
-                ))}
+                    <button onClick={onClose} className="h-10 w-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center transition-all">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="space-y-4 mb-8">
+                    <div className="grid grid-cols-2 gap-3 mb-6">
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tracking Hours</p>
+                            <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <Clock size={14} className="text-primary-500" /> 09:00 - 18:00
+                            </p>
+                        </div>
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Frequency</p>
+                            <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <ShieldCheck size={14} className="text-emerald-500" /> Every 5 Min
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Monitored Data Types</h4>
+                        {dataTypes.map((type, i) => (
+                            <div key={i} className="group p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-primary-200 dark:hover:border-primary-900/40 transition-all hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                <div className="flex items-center justify-between mb-1">
+                                    <span className="text-sm font-black text-slate-800 dark:text-slate-200">{type.name}</span>
+                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 uppercase tracking-tighter">
+                                        {type.status}
+                                    </span>
+                                </div>
+                                <p className="text-[11px] font-medium text-slate-400 leading-tight">{type.desc}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="bg-amber-50 dark:bg-amber-900/10 rounded-2xl p-4 border border-amber-100 dark:border-amber-900/20 flex gap-3 items-start mb-8">
+                    <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400 leading-relaxed">
+                        Last monitoring activity detected 4 minutes ago. All data is encrypted and subject to the company's Privacy Policy.
+                    </p>
+                </div>
+
+                <button
+                    onClick={onClose}
+                    className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black text-sm uppercase tracking-wider shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+                >
+                    Dismiss Dashboard
+                </button>
             </div>
-        </td>
-        <td className="px-6 py-4 text-right">
-            <button className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
-                <ChevronRight size={18} />
-            </button>
-        </td>
-    </tr>
-);
+        </div>
+    );
+};
+
+const PrivacyControlsPanel = ({ isExpanded, toggleExpand }) => {
+    return (
+        <div className={cn(
+            "rounded-[2.5rem] border transition-all duration-500 overflow-hidden",
+            isExpanded
+                ? "bg-white dark:bg-slate-900 shadow-2xl border-primary-100 dark:border-primary-900/30 p-8"
+                : "bg-slate-50/80 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800 p-6"
+        )}>
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-5">
+                    <div className={cn(
+                        "h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-500",
+                        isExpanded ? "bg-primary-600 text-white shadow-lg shadow-primary-200 dark:shadow-none" : "bg-white dark:bg-slate-800 text-slate-400 shadow-sm"
+                    )}>
+                        <Lock size={22} />
+                    </div>
+                    <div>
+                        <h2 className="text-lg font-black text-slate-900 dark:text-white leading-tight">Privacy & Monitoring Controls</h2>
+                        <p className="text-xs font-bold text-slate-400 mt-0.5">Enterprise-level data governance & transparency settings</p>
+                    </div>
+                </div>
+                <button
+                    onClick={toggleExpand}
+                    className="h-10 w-10 rounded-xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-center text-slate-400 hover:text-primary-600 hover:border-primary-200 transition-all group"
+                >
+                    <ChevronDown size={20} className={cn("transition-transform duration-500", isExpanded && "rotate-180")} />
+                </button>
+            </div>
+
+            {isExpanded && (
+                <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-6 animate-in slide-in-from-top-4 fade-in duration-500">
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <p className="text-sm font-black text-slate-800 dark:text-slate-200">Work-Hours Monitoring</p>
+                                <p className="text-[11px] font-medium text-slate-400">Auto pause tracking outside shift</p>
+                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" className="sr-only peer" defaultChecked />
+                                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600 shadow-inner"></div>
+                            </label>
+                        </div>
+                        <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-900/20 flex items-center gap-3">
+                            <ShieldCheck size={14} className="text-emerald-500" />
+                            <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">Globally Enforced</span>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4">
+                        <div className="space-y-1">
+                            <p className="text-sm font-black text-slate-800 dark:text-slate-200">Sensitive Data Protection</p>
+                            <p className="text-[11px] font-medium text-slate-400">Global screenshot privacy mode</p>
+                        </div>
+                        <div className="relative group">
+                            <select className="w-full h-11 pl-4 pr-10 rounded-xl border-2 border-slate-100 bg-slate-50 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:border-slate-800 dark:text-slate-200 appearance-none focus:border-primary-500 focus:bg-white transition-all cursor-pointer outline-none">
+                                <option>Smart Sensitive Blur (Default)</option>
+                                <option>Partial Interface Blur</option>
+                                <option>Total Content Privacy</option>
+                                <option>Disable Screenshotting</option>
+                            </select>
+                            <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none group-hover:text-primary-500 transition-colors" />
+                        </div>
+                    </div>
+
+                    <div className="space-y-4">
+                        <div className="space-y-1">
+                            <p className="text-sm font-black text-slate-800 dark:text-slate-200">Policy Compliance</p>
+                            <p className="text-[11px] font-medium text-slate-400">Require employee acknowledgement</p>
+                        </div>
+                        <button className="w-full h-11 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 dark:hover:bg-slate-600 transition-all shadow-md">
+                            Broadcast New Policy
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+const EmployeeRow = ({ employee, onSelect, onTransparencyClick }) => {
+    // Simulated work-hour logic (Online 9-6)
+    const isWithinWorkHours = employee.status !== 'offline';
+    const policyStatus = employee.id % 3 === 0 ? 'accepted' : employee.id % 2 === 0 ? 'pending' : 'not accepted';
+
+    return (
+        <tr
+            className="group flex flex-col md:table-row hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer transition-all duration-200 border-b border-slate-50 dark:border-slate-800 last:border-0 p-4 md:p-0"
+            onClick={() => onSelect(employee)}
+        >
+            <td className="px-4 py-2 md:px-6 md:py-5 block md:table-cell w-full md:w-auto">
+                <div className="flex items-center gap-4">
+                    <div className="h-10 w-10 md:h-12 md:w-12 shrink-0 rounded-2xl border-2 border-white dark:border-slate-700 shadow-sm overflow-hidden group-hover:scale-105 transition-transform">
+                        <img src={employee.avatar} className="h-full w-full object-cover" alt="" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <p className="text-sm font-black text-slate-900 dark:text-white truncate break-words">{employee.name}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{employee.role}</p>
+                            <span className="md:hidden inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[9px] font-bold text-slate-500">
+                                {employee.department}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </td>
+            <td className="px-4 py-2 md:px-6 md:py-5 hidden sm:table-cell">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-400">
+                    {employee.department}
+                </span>
+            </td>
+            <td className="px-4 py-2 md:px-6 md:py-5 block md:table-cell w-full md:w-auto">
+                <div className="flex flex-wrap items-center gap-3 md:gap-2">
+                    <div className="flex items-center gap-2">
+                        <div className={cn(
+                            "h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 transition-all",
+                            employee.status === 'online' ? 'bg-emerald-500 shadow-emerald-500/50' :
+                                employee.status === 'idle' ? 'bg-amber-500 shadow-amber-500/50' :
+                                    'bg-slate-300'
+                        )}></div>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{employee.status}</span>
+                    </div>
+
+                    {/* Monitoring info visible below name on mobile */}
+                    <div className="md:hidden flex items-center">
+                        {isWithinWorkHours ? (
+                            <span className="flex items-center gap-1 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 uppercase tracking-tighter shadow-sm">
+                                <Clock size={8} /> Active Monitoring
+                            </span>
+                        ) : (
+                            <span className="flex items-center gap-1 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 uppercase tracking-tighter">
+                                <Clock size={8} /> Outside Hours
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="md:hidden flex items-center gap-2">
+                        <span className={cn(
+                            "text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ring-1 ring-inset transition-all",
+                            policyStatus === 'accepted' ? "bg-emerald-50 text-emerald-600 ring-emerald-500/30" :
+                                policyStatus === 'pending' ? "bg-amber-50 text-amber-600 ring-amber-500/30" :
+                                    "bg-rose-50 text-rose-600 ring-rose-500/30"
+                        )}>
+                            {policyStatus}
+                        </span>
+                    </div>
+                </div>
+            </td>
+            {/* Keeping Monitoring Status in desktop name cell via hidden class on mobile if preferred, or separate cell */}
+            <td className="hidden md:table-cell">
+                {/* Handled in mobile view above */}
+            </td>
+            <td className="px-6 py-5 hidden md:table-cell">
+                <div className="flex items-center gap-3">
+                    <span className={cn(
+                        "text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest ring-1 ring-inset transition-all",
+                        policyStatus === 'accepted' ? "bg-emerald-50 text-emerald-600 ring-emerald-500/30" :
+                            policyStatus === 'pending' ? "bg-amber-50 text-amber-600 ring-amber-500/30" :
+                                "bg-rose-50 text-rose-600 ring-rose-500/30"
+                    )}>
+                        {policyStatus}
+                    </span>
+                    {policyStatus !== 'accepted' && (
+                        <button className="text-[10px] font-black text-primary-600 hover:text-primary-700 transition-colors uppercase tracking-widest decoration-primary-600 underline underline-offset-4 decoration-2">
+                            Resend
+                        </button>
+                    )}
+                </div>
+            </td>
+            <td className="px-4 py-2 md:px-6 md:py-5 block md:table-cell w-full md:w-auto md:text-right">
+                <div className="flex items-center justify-start md:justify-end gap-2">
+                    <button
+                        onClick={(e) => { e.stopPropagation(); onTransparencyClick(employee); }}
+                        className="h-9 w-full md:w-9 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center justify-center gap-2 text-slate-400 hover:text-primary-600 hover:border-primary-100 dark:hover:border-primary-900/50 transition-all group/btn px-3 md:px-0"
+                        title="View Transparency"
+                    >
+                        <Eye size={18} className="group-hover/btn:scale-110 transition-transform" />
+                        <span className="md:hidden text-[10px] font-black uppercase tracking-widest">Privacy Dashboard</span>
+                    </button>
+                    <button className="h-9 w-9 rounded-xl bg-slate-50 dark:bg-slate-800 hidden md:flex items-center justify-center text-slate-400 opacity-0 group-hover:opacity-100 transition-all hover:bg-primary-50 hover:text-primary-600 shadow-sm">
+                        <ChevronRight size={18} />
+                    </button>
+                </div>
+            </td>
+        </tr>
+    );
+};
 
 export function EmployeeManagement() {
+    const { employees, addEmployee, deleteEmployee, updateEmployee } = useRealTime();
+
     const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const [transparencyEmployee, setTransparencyEmployee] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [filterStatus, setFilterStatus] = useState('All'); // All, online, idle, offline
     const [showAddModal, setShowAddModal] = useState(false);
-    const [localEmployees, setLocalEmployees] = useState(employees);
+    const [isPrivacyExpanded, setIsPrivacyExpanded] = useState(false);
 
-    const filteredEmployees = localEmployees.filter(emp => {
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 8;
+
+    // Scroll Lock Logic - Prevent background scrolling when modal is open
+    useEffect(() => {
+        if (selectedEmployee || transparencyEmployee || showAddModal) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = 'unset';
+        }
+        return () => { document.body.style.overflow = 'unset'; };
+    }, [selectedEmployee, transparencyEmployee, showAddModal]);
+
+    // Reset page when search or filters change
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery, filterStatus]);
+
+    const filteredEmployees = employees.filter(emp => {
         const matchesSearch = emp.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
             emp.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
             emp.department.toLowerCase().includes(searchQuery.toLowerCase());
@@ -73,33 +330,56 @@ export function EmployeeManagement() {
         return matchesSearch && matchesFilter;
     });
 
+    // Pagination Logic
+    const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const paginatedEmployees = filteredEmployees.slice(startIndex, startIndex + itemsPerPage);
+
     const handleAddEmployee = (e) => {
         e.preventDefault();
         const formData = new FormData(e.target);
+
         const newEmp = {
-            id: Date.now(),
             name: formData.get('name'),
             role: formData.get('role'),
             department: formData.get('department'),
-            status: 'offline',
-            avatar: `https://i.pravatar.cc/150?u=${Date.now()}`
+            // other fields handled by addEmployee context method
         };
-        setLocalEmployees([newEmp, ...localEmployees]);
+        addEmployee(newEmp);
         setShowAddModal(false);
     };
 
+    const handleDelete = (id) => {
+        if (confirm('Are you sure you want to deactivate this employee?')) {
+            deleteEmployee(id);
+            setSelectedEmployee(null);
+        }
+    };
+
     return (
-        <div className="relative space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Employees</h1>
-                    <p className="text-slate-500 dark:text-slate-400">Manage your team and their monitoring permissions.</p>
+        <div className="relative space-y-6 pb-20 max-w-full overflow-x-hidden box-border px-4 md:px-0">
+            {/* Transparency Modal */}
+            <TransparencyModal
+                isOpen={!!transparencyEmployee}
+                onClose={() => setTransparencyEmployee(null)}
+                employee={transparencyEmployee}
+            />
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 shrink-0 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-lg">
+                        <Shield size={24} />
+                    </div>
+                    <div>
+                        <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white leading-tight">Employees</h1>
+                        <p className="text-[11px] md:text-sm text-slate-500 dark:text-slate-400">Manage your team and their monitoring permissions.</p>
+                    </div>
                 </div>
-                <div className="flex gap-3">
-                    <div className="relative">
+                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                    <div className="relative w-full sm:w-auto">
                         <select
                             onChange={(e) => setFilterStatus(e.target.value)}
-                            className="appearance-none flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 pr-10 text-sm font-medium dark:bg-slate-900 dark:border-slate-800 focus:outline-none focus:border-primary-500"
+                            className="appearance-none w-full sm:w-auto flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 pr-10 text-xs font-bold uppercase tracking-wider text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200 focus:outline-none focus:border-primary-500 shadow-sm transition-all hover:bg-slate-50"
                         >
                             <option value="All">All Statuses</option>
                             <option value="Online">Online</option>
@@ -110,85 +390,155 @@ export function EmployeeManagement() {
                     </div>
                     <button
                         onClick={() => setShowAddModal(true)}
-                        className="flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 transition-colors shadow-lg shadow-primary-200 dark:shadow-none"
+                        className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-black uppercase tracking-wider text-white hover:bg-slate-800 transition-all shadow-xl hover:scale-[1.02] active:scale-95 w-full sm:w-auto"
                     >
-                        <Plus size={18} /> Add Employee
+                        <Plus size={16} strokeWidth={3} /> Add Member
                     </button>
                 </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-                    <div className="relative max-w-md">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            {/* Privacy Controls Section */}
+            <PrivacyControlsPanel
+                isExpanded={isPrivacyExpanded}
+                toggleExpand={() => setIsPrivacyExpanded(!isPrivacyExpanded)}
+            />
+
+            <div className="rounded-[2.5rem] border border-slate-200 bg-white dark:border-slate-900 shadow-xl overflow-hidden">
+                <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col md:flex-row gap-4 justify-between items-center">
+                    <div className="relative w-full md:max-w-md group">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary-500 transition-colors" size={20} />
                         <input
                             type="text"
                             placeholder="Search by name, role, or team..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800"
+                            className="w-full rounded-2xl border-2 border-slate-100 bg-slate-50 pl-12 pr-4 py-3 text-sm font-bold focus:border-primary-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-800/50 transition-all"
                         />
                     </div>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <UserCheck size={14} className="text-emerald-500" />
+                        {filteredEmployees.length} Team Members
+                    </div>
                 </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead>
-                            <tr className="bg-slate-50/50 dark:bg-slate-800/30">
-                                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400">Employee</th>
-                                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400">Department</th>
-                                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
-                                <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400">Access</th>
+                <div className="overflow-x-hidden md:overflow-x-auto">
+                    <table className="w-full text-left block md:table">
+                        <thead className="hidden md:table-header-group">
+                            <tr className="bg-slate-50/50 dark:bg-slate-800/30 border-b border-slate-100 dark:border-slate-800">
+                                <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Employee</th>
+                                <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 hidden sm:table-cell">Department</th>
+                                <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400">Status</th>
+                                <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-slate-400 hidden md:table-cell">Policy Status</th>
                                 <th className="px-6 py-4 uppercase tracking-wider text-slate-400"></th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                            {filteredEmployees.map((emp) => (
-                                <EmployeeRow key={emp.id} employee={emp} onSelect={setSelectedEmployee} />
+                        <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50 block md:table-row-group">
+                            {paginatedEmployees.map((emp) => (
+                                <EmployeeRow
+                                    key={emp.id}
+                                    employee={emp}
+                                    onSelect={setSelectedEmployee}
+                                    onTransparencyClick={setTransparencyEmployee}
+                                />
                             ))}
                             {filteredEmployees.length === 0 && (
-                                <tr>
-                                    <td colSpan="5" className="px-6 py-12 text-center text-slate-400">
-                                        No employees found matching your criteria.
+                                <tr className="block md:table-row">
+                                    <td colSpan="5" className="px-6 py-20 text-center block md:table-cell">
+                                        <div className="flex flex-col items-center justify-center opacity-50">
+                                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4 text-slate-400">
+                                                <Search size={32} />
+                                            </div>
+                                            <p className="text-lg font-bold text-slate-900 dark:text-white">No employees found</p>
+                                            <p className="text-sm font-medium text-slate-500">Try adjusting your filters or search terms</p>
+                                        </div>
                                     </td>
                                 </tr>
                             )}
                         </tbody>
                     </table>
                 </div>
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                    <div className="px-8 py-6 border-t border-slate-50 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            Showing <span className="text-slate-900 dark:text-white">{startIndex + 1}</span> to <span className="text-slate-900 dark:text-white">{Math.min(startIndex + itemsPerPage, filteredEmployees.length)}</span> of <span className="text-slate-900 dark:text-white">{filteredEmployees.length}</span> members
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                disabled={currentPage === 1}
+                                className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 hover:border-primary-500 hover:text-primary-600 disabled:opacity-50 disabled:hover:border-slate-200 transition-all flex items-center gap-2"
+                            >
+                                <ChevronRight size={14} className="rotate-180" /> Previous
+                            </button>
+
+                            <div className="flex items-center gap-1 mx-2">
+                                {[...Array(totalPages)].map((_, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => setCurrentPage(i + 1)}
+                                        className={cn(
+                                            "h-9 w-9 rounded-xl text-[10px] font-black transition-all",
+                                            currentPage === i + 1
+                                                ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-lg"
+                                                : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                        )}
+                                    >
+                                        {i + 1}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <button
+                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                disabled={currentPage === totalPages}
+                                className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 hover:border-primary-500 hover:text-primary-600 disabled:opacity-50 disabled:hover:border-slate-200 transition-all flex items-center gap-2"
+                            >
+                                Next <ChevronRight size={14} />
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Add Employee Modal */}
             {showAddModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-8 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-xl font-bold">Add New Employee</h3>
-                            <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600">
-                                <Plus size={24} className="rotate-45" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+                    <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl border border-white/50 dark:border-slate-800 animate-in zoom-in-95 duration-300">
+                        <div className="flex items-center justify-between mb-8">
+                            <div>
+                                <h3 className="text-2xl font-black text-slate-900 dark:text-white leading-none">Add Member</h3>
+                                <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wide">Onboard new talent</p>
+                            </div>
+                            <button onClick={() => setShowAddModal(false)} className="h-10 w-10 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-900 flex items-center justify-center transition-all">
+                                <X size={20} />
                             </button>
                         </div>
-                        <form onSubmit={handleAddEmployee} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Full Name</label>
-                                <input required name="name" type="text" placeholder="e.g. Robert Fox" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+                        <form onSubmit={handleAddEmployee} className="space-y-5">
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Full Name</label>
+                                <input required name="name" type="text" placeholder="e.g. Robert Fox" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold focus:border-primary-500 focus:bg-white focus:outline-none transition-all" />
                             </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Job Role</label>
-                                <input required name="role" type="text" placeholder="e.g. Senior Developer" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800" />
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Job Role</label>
+                                <input required name="role" type="text" placeholder="e.g. Senior Developer" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold focus:border-primary-500 focus:bg-white focus:outline-none transition-all" />
                             </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Department</label>
-                                <select required name="department" className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800">
-                                    <option value="Engineering">Engineering</option>
-                                    <option value="Product">Product</option>
-                                    <option value="Design">Design</option>
-                                    <option value="Marketing">Marketing</option>
-                                    <option value="Legal">Legal</option>
-                                </select>
+                            <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Department</label>
+                                <div className="relative">
+                                    <select required name="department" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold text-slate-700 focus:border-primary-500 focus:bg-white focus:outline-none appearance-none transition-all cursor-pointer">
+                                        <option value="Engineering">Engineering</option>
+                                        <option value="Product">Product</option>
+                                        <option value="Design">Design</option>
+                                        <option value="Marketing">Marketing</option>
+                                        <option value="Legal">Legal</option>
+                                    </select>
+                                    <ChevronRight className="absolute right-5 top-1/2 -translate-y-1/2 rotate-90 text-slate-400 pointer-events-none" size={16} />
+                                </div>
                             </div>
                             <div className="pt-4">
-                                <button type="submit" className="w-full py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-200">
-                                    Authorize & Add Employee
+                                <button type="submit" className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase tracking-wider hover:bg-slate-800 transition-all shadow-xl hover:scale-[1.02] active:scale-[0.98]">
+                                    Authorize & Onboard
                                 </button>
                             </div>
                         </form>
@@ -198,24 +548,28 @@ export function EmployeeManagement() {
 
             {/* Profile Drawer Overlay */}
             {selectedEmployee && (
-                <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm">
-                    <div className="w-full max-w-md h-full bg-white dark:bg-slate-900 shadow-2xl animate-in slide-in-from-right duration-300">
-                        <div className="flex h-16 items-center justify-between border-b border-slate-100 px-6 dark:border-slate-800">
-                            <h3 className="text-lg font-bold">Employee Profile</h3>
-                            <button onClick={() => setSelectedEmployee(null)} className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+                    <div className="w-full max-w-md h-full bg-white dark:bg-slate-900 shadow-2xl animate-in slide-in-from-right duration-300 border-l border-white/20">
+                        <div className="flex h-20 items-center justify-between border-b border-slate-100 px-8 dark:border-slate-800">
+                            <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Employee Profile</h3>
+                            <button onClick={() => setSelectedEmployee(null)} className="rounded-xl p-2.5 hover:bg-slate-50 text-slate-400 hover:text-slate-900 dark:hover:bg-slate-800 transition-all">
                                 <X size={20} />
                             </button>
                         </div>
-                        <div className="overflow-y-auto p-6 h-[calc(100vh-64px)] scrollbar-thin">
+                        <div className="overflow-y-auto p-8 h-[calc(100vh-80px)] scrollbar-thin">
                             <div className="flex flex-col items-center text-center">
-                                <div className="h-24 w-24 rounded-full ring-4 ring-primary-50 p-1 mb-4">
+                                <div className="h-32 w-32 rounded-full ring-8 ring-slate-50 dark:ring-slate-800/50 p-1 mb-6 shadow-xl relative">
+                                    <div className="absolute inset-0 rounded-full border-2 border-white dark:border-slate-700"></div>
                                     <img src={selectedEmployee.avatar} className="h-full w-full rounded-full object-cover" alt="" />
+                                    <div className={`absolute bottom-2 right-2 h-6 w-6 rounded-full ring-4 ring-white dark:ring-slate-900 ${selectedEmployee.status === 'online' ? 'bg-emerald-500' :
+                                        selectedEmployee.status === 'idle' ? 'bg-amber-500' : 'bg-slate-300'
+                                        }`}></div>
                                 </div>
-                                <h4 className="text-xl font-bold">{selectedEmployee.name}</h4>
-                                <p className="text-sm font-medium text-primary-600">{selectedEmployee.role}</p>
-                                <div className="mt-2 flex gap-2">
-                                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800">{selectedEmployee.department}</span>
-                                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800">ID: #4052</span>
+                                <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-1">{selectedEmployee.name}</h4>
+                                <p className="text-sm font-bold text-primary-600 mb-4">{selectedEmployee.role}</p>
+                                <div className="flex items-center gap-2">
+                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-500 border border-slate-200 dark:border-slate-700">{selectedEmployee.department}</span>
+                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-400 font-mono border border-slate-200 dark:border-slate-700">ID: {selectedEmployee.id.toString().slice(-4)}</span>
                                 </div>
                             </div>
 
@@ -238,28 +592,54 @@ export function EmployeeManagement() {
                                     </div>
                                 </div>
 
-                                <div className="space-y-3">
-                                    <h5 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Monitoring Policy</h5>
-                                    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                                <div className="space-y-4">
+                                    <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                        <Lock size={12} className="text-primary-500" /> Privacy & Monitoring Controls
+                                    </h5>
+                                    <div className="rounded-2xl border-2 border-slate-100 p-6 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-5">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm font-medium">Screenshots</span>
-                                            <div className="h-4 w-8 rounded-full bg-primary-600 relative">
-                                                <div className="absolute right-0.5 top-0.5 h-3 w-3 bg-white rounded-full"></div>
+                                            <div className="space-y-0.5">
+                                                <p className="text-xs font-black text-slate-800 dark:text-white">Restrict Monitoring</p>
+                                                <p className="text-[10px] font-bold text-slate-400">Enable shift-only tracking</p>
+                                            </div>
+                                            <label className="relative inline-flex items-center cursor-pointer">
+                                                <input type="checkbox" className="sr-only peer" defaultChecked />
+                                                <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600 shadow-inner"></div>
+                                            </label>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Screenshot Privacy</p>
+                                            <div className="relative group/sel">
+                                                <select className="w-full h-10 pl-4 pr-10 rounded-xl border-2 border-slate-100 bg-slate-50 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:border-slate-800 dark:text-slate-200 focus:border-primary-500 focus:bg-white transition-all appearance-none outline-none cursor-pointer">
+                                                    <option>Smart Sensitive Blur</option>
+                                                    <option>Partial Interface Blur</option>
+                                                    <option>None (Total Visibility)</option>
+                                                </select>
+                                                <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 group-hover/sel:text-primary-600 transition-colors" />
                                             </div>
                                         </div>
-                                        <div className="mt-4 flex items-center justify-between">
-                                            <span className="text-sm font-medium">App/Web Usage</span>
-                                            <div className="h-4 w-8 rounded-full bg-primary-600 relative">
-                                                <div className="absolute right-0.5 top-0.5 h-3 w-3 bg-white rounded-full"></div>
-                                            </div>
+
+                                        <div className="pt-2">
+                                            <button
+                                                onClick={() => setTransparencyEmployee(selectedEmployee)}
+                                                className="w-full py-3 rounded-xl border-2 border-slate-100 dark:border-slate-800 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-primary-50 hover:border-primary-100 dark:hover:bg-primary-900/10 dark:hover:border-primary-900/30 hover:text-primary-600 transition-all group"
+                                            >
+                                                <EyeOff size={16} className="group-hover:scale-110 transition-transform" /> View Shared Monitoring Log
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="mt-8 grid grid-cols-2 gap-3">
-                                <button className="rounded-lg border border-slate-200 py-2.5 text-sm font-bold dark:border-slate-800">Edit Details</button>
-                                <button className="rounded-lg bg-red-50 py-2.5 text-sm font-bold text-red-600 hover:bg-red-100 dark:bg-red-900/20">Deactivate</button>
+                            <div className="mt-10 grid grid-cols-2 gap-4">
+                                <button className="rounded-2xl border-2 border-slate-200 py-3.5 text-xs font-black uppercase tracking-wider hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 transition-all">Edit Profile</button>
+                                <button
+                                    onClick={() => handleDelete(selectedEmployee.id)}
+                                    className="rounded-2xl bg-slate-900 py-3.5 text-xs font-black uppercase tracking-wider text-white hover:bg-slate-800 shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                >
+                                    Deactivate
+                                </button>
                             </div>
                         </div>
                     </div>

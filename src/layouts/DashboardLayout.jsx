@@ -17,7 +17,7 @@ export function DashboardLayout({ children }) {
     }, [mobileOpen]);
 
     return (
-        <div className="h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+        <div className="h-screen overflow-hidden overflow-x-hidden bg-slate-50 dark:bg-slate-950">
             {/* Mobile Overlay */}
             <div
                 className={`fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm transition-opacity lg:hidden ${mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"

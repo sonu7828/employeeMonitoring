@@ -16,44 +16,47 @@ import { Compliance } from './pages/Compliance';
 import { Notifications } from './pages/Notifications';
 import { Login } from './pages/Login';
 import { ProtectedRoute, PublicRoute } from './components/ProtectedRoute';
+import { RealTimeProvider } from './hooks/RealTimeContext';
 
 function App() {
     return (
-        <Router>
-            <Routes>
-                {/* Public Routes */}
-                <Route path="/login" element={
-                    <PublicRoute>
-                        <Login />
-                    </PublicRoute>
-                } />
+        <RealTimeProvider>
+            <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <Routes>
+                    {/* Public Routes */}
+                    <Route path="/login" element={
+                        <PublicRoute>
+                            <Login />
+                        </PublicRoute>
+                    } />
 
-                {/* Protected Dashboard Routes */}
-                <Route path="/*" element={
-                    <ProtectedRoute>
-                        <DashboardLayout>
-                            <Routes>
-                                <Route path="/" element={<Dashboard />} />
-                                <Route path="/time-tracking" element={<TimeTracking />} />
-                                <Route path="/attendance" element={<Attendance />} />
-                                <Route path="/activity" element={<ActivityMonitoring />} />
-                                <Route path="/screenshots" element={<ScreenshotMonitoring />} />
-                                <Route path="/location" element={<LocationTracking />} />
-                                <Route path="/tasks" element={<TasksProjects />} />
-                                <Route path="/reports" element={<Reports />} />
-                                <Route path="/payroll" element={<Payroll />} />
-                                <Route path="/alerts" element={<Alerts />} />
-                                <Route path="/employees" element={<EmployeeManagement />} />
-                                <Route path="/settings" element={<Settings />} />
-                                <Route path="/compliance" element={<Compliance />} />
-                                <Route path="/notifications" element={<Notifications />} />
-                                <Route path="*" element={<Navigate to="/" replace />} />
-                            </Routes>
-                        </DashboardLayout>
-                    </ProtectedRoute>
-                } />
-            </Routes>
-        </Router>
+                    {/* Protected Dashboard Routes */}
+                    <Route path="/*" element={
+                        <ProtectedRoute>
+                            <DashboardLayout>
+                                <Routes>
+                                    <Route path="/" element={<Dashboard />} />
+                                    <Route path="/time-tracking" element={<TimeTracking />} />
+                                    <Route path="/attendance" element={<Attendance />} />
+                                    <Route path="/activity" element={<ActivityMonitoring />} />
+                                    <Route path="/screenshots" element={<ScreenshotMonitoring />} />
+                                    <Route path="/location" element={<LocationTracking />} />
+                                    <Route path="/tasks" element={<TasksProjects />} />
+                                    <Route path="/reports" element={<Reports />} />
+                                    <Route path="/payroll" element={<Payroll />} />
+                                    <Route path="/alerts" element={<Alerts />} />
+                                    <Route path="/employees" element={<EmployeeManagement />} />
+                                    <Route path="/settings" element={<Settings />} />
+                                    <Route path="/compliance" element={<Compliance />} />
+                                    <Route path="/notifications" element={<Notifications />} />
+                                    <Route path="*" element={<Navigate to="/" replace />} />
+                                </Routes>
+                            </DashboardLayout>
+                        </ProtectedRoute>
+                    } />
+                </Routes>
+            </Router>
+        </RealTimeProvider>
     );
 }
 

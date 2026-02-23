@@ -15,72 +15,10 @@ import {
     ArrowLeft
 } from 'lucide-react';
 import { clsx } from 'clsx';
-
-const INITIAL_NOTIFICATIONS = [
-    {
-        id: 1,
-        title: 'High Activity Detected',
-        description: 'John Doe has exceeded 90% activity threshold in the last hour. This might indicate unauthorized browsing or high manual data entry.',
-        time: '2 mins ago',
-        date: 'Feb 13, 2026',
-        type: 'alert',
-        unread: true,
-        category: 'Monitoring'
-    },
-    {
-        id: 2,
-        title: 'Payroll Generated Successfully',
-        description: 'Monthly payroll for January 2026 has been processed for all 45 employees. You can now download the reports from the Payroll section.',
-        time: '1 hour ago',
-        date: 'Feb 13, 2026',
-        type: 'success',
-        unread: true,
-        category: 'Finance'
-    },
-    {
-        id: 3,
-        title: 'New Policy Update',
-        description: 'The standard attendance policy has been updated. All managers are required to review the new overtime calculation rules.',
-        time: '3 hours ago',
-        date: 'Feb 13, 2026',
-        type: 'info',
-        unread: false,
-        category: 'Compliance'
-    },
-    {
-        id: 4,
-        title: 'System Maintenance Scheduled',
-        description: 'Employee Management portal will be down for scheduled maintenance on Sunday, Feb 15, from 02:00 AM to 04:00 AM IST.',
-        time: '5 hours ago',
-        date: 'Feb 13, 2026',
-        type: 'info',
-        unread: true,
-        category: 'System'
-    },
-    {
-        id: 5,
-        title: 'Multiple Login Failures',
-        description: 'Unusual login attempts detected for account admin@company.com from IP 192.168.1.105.',
-        time: 'Yesterday',
-        date: 'Feb 12, 2026',
-        type: 'alert',
-        unread: false,
-        category: 'Security'
-    },
-    {
-        id: 6,
-        title: 'Compliance Audit Completed',
-        description: 'The quarterly compliance audit has been finalized with 100% adherence to regional labor laws.',
-        time: 'Yesterday',
-        date: 'Feb 12, 2026',
-        type: 'success',
-        unread: false,
-        category: 'Compliance'
-    }
-];
+import { useRealTime } from '../hooks/RealTimeContext';
 
 export function Notifications() {
-    const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+    const { notifications, markAllNotificationsRead, markNotificationAsRead, deleteNotification } = useRealTime();
     const [filter, setFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -93,21 +31,26 @@ export function Notifications() {
         return matchesFilter && matchesSearch;
     });
 
-    const markAsRead = (id) => {
-        setNotifications(notifications.map(n => n.id === id ? { ...n, unread: false } : n));
+    const handleMarkAsRead = (id) => {
+        markNotificationAsRead(id);
     };
 
-    const deleteNotification = (id) => {
-        setNotifications(notifications.filter(n => n.id !== id));
+    const handleDelete = (id) => {
+        deleteNotification(id);
     };
 
-    const markAllRead = () => {
-        setNotifications(notifications.map(n => ({ ...n, unread: false })));
+    const handleMarkAllRead = () => {
+        markAllNotificationsRead();
     };
 
-    const deleteAll = () => {
+    const handleDeleteAll = () => {
         if (window.confirm('Are you sure you want to delete all notifications?')) {
-            setNotifications([]);
+            // We don't have a deleteAllNotifications action in context yet, 
+            // so we'll just delete them one by one or leave it for now.
+            // Or better, just clear the local view? No, that's bad.
+            // I'll just iterate and delete for now, or add deleteAll later.
+            // For simplicity in this step, I will just iterate.
+            notifications.forEach(n => deleteNotification(n.id));
         }
     };
 
@@ -131,14 +74,14 @@ export function Notifications() {
                 </div>
                 <div className="flex items-center gap-2">
                     <button
-                        onClick={markAllRead}
+                        onClick={handleMarkAllRead}
                         className="flex items-center gap-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm"
                     >
                         <CheckCheck size={18} />
                         Mark all as read
                     </button>
                     <button
-                        onClick={deleteAll}
+                        onClick={handleDeleteAll}
                         className="flex items-center gap-2 rounded-xl bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/20 px-4 py-2.5 text-sm font-bold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/20 transition-all shadow-sm"
                     >
                         <Trash2 size={18} />
@@ -248,14 +191,14 @@ export function Notifications() {
 
                                     <div className="flex md:flex-col items-center justify-end gap-2 md:opacity-0 group-hover:opacity-100 transition-opacity">
                                         <button
-                                            onClick={() => markAsRead(n.id)}
+                                            onClick={() => handleMarkAsRead(n.id)}
                                             className="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-xl transition-all"
                                             title="Mark as read"
                                         >
                                             <CheckCheck size={20} />
                                         </button>
                                         <button
-                                            onClick={() => deleteNotification(n.id)}
+                                            onClick={() => handleDelete(n.id)}
                                             className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all"
                                             title="Delete"
                                         >

@@ -17,14 +17,52 @@ export const mockStats = {
         { name: 'Sat', productivity: 40, hours: 210 },
         { name: 'Sun', productivity: 35, hours: 180 },
     ],
+    departmentStats: [
+        { name: 'Engineering', productivity: 92, active: 45, offline: 2 },
+        { name: 'Product', productivity: 88, active: 12, offline: 1 },
+        { name: 'Design', productivity: 94, active: 8, offline: 0 },
+        { name: 'Marketing', productivity: 82, active: 15, offline: 3 },
+        { name: 'Sales', productivity: 85, active: 22, offline: 5 },
+    ],
+    intradayActivity: [
+        { time: '09:00', value: 30 },
+        { time: '10:00', value: 65 },
+        { time: '11:00', value: 85 },
+        { time: '12:00', value: 92 },
+        { time: '13:00', value: 40 }, // Lunch dip
+        { time: '14:00', value: 88 },
+        { time: '15:00', value: 95 },
+        { time: '16:00', value: 80 },
+        { time: '17:00', value: 60 },
+    ]
 };
 
 export const employees = [
-    { id: 1, name: 'John Doe', role: 'Software Engineer', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=1' },
-    { id: 2, name: 'Jane Smith', role: 'Product Manager', department: 'Product', status: 'idle', avatar: 'https://i.pravatar.cc/150?u=2' },
-    { id: 3, name: 'Alex Johnson', role: 'UI/UX Designer', department: 'Design', status: 'online', avatar: 'https://i.pravatar.cc/150?u=3' },
-    { id: 4, name: 'Sarah Brown', role: 'DevOps Engineer', department: 'Engineering', status: 'offline', avatar: 'https://i.pravatar.cc/150?u=4' },
-    { id: 5, name: 'Michael Lee', role: 'QA Engineer', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=5' },
+    { id: 1, name: 'John Doe', role: 'Senior Software Engineer', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=1' },
+    { id: 2, name: 'Jane Smith', role: 'Lead Product Manager', department: 'Product', status: 'idle', avatar: 'https://i.pravatar.cc/150?u=2' },
+    { id: 3, name: 'Alex Johnson', role: 'Senior UI/UX Designer', department: 'Design', status: 'online', avatar: 'https://i.pravatar.cc/150?u=3' },
+    { id: 4, name: 'Sarah Brown', role: 'DevOps Specialist', department: 'Engineering', status: 'offline', avatar: 'https://i.pravatar.cc/150?u=4' },
+    { id: 5, name: 'Michael Lee', role: 'QA Automation Lead', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=5' },
+    { id: 6, name: 'David Wilson', role: 'Frontend Architect', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=6' },
+    { id: 7, name: 'Emma Davis', role: 'Backend Developer', department: 'Engineering', status: 'idle', avatar: 'https://i.pravatar.cc/150?u=7' },
+    { id: 8, name: 'James Miller', role: 'VP of Marketing', department: 'Marketing', status: 'online', avatar: 'https://i.pravatar.cc/150?u=8' },
+    { id: 9, name: 'Olivia Taylor', role: 'Account Executive', department: 'Sales', status: 'online', avatar: 'https://i.pravatar.cc/150?u=9' },
+    { id: 10, name: 'Robert Moore', role: 'HR Director', department: 'Human Resources', status: 'offline', avatar: 'https://i.pravatar.cc/150?u=10' },
+    { id: 11, name: 'Sophia White', role: 'Data Scientist', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=12' },
+    { id: 12, name: 'Liam Garcia', role: 'System Administrator', department: 'IT Operations', status: 'idle', avatar: 'https://i.pravatar.cc/150?u=13' },
+    { id: 13, name: 'Isabella Chen', role: 'Content Strategist', department: 'Product', status: 'online', avatar: 'https://i.pravatar.cc/150?u=14' },
+    { id: 14, name: 'Ethan Hunt', role: 'Security Analyst', department: 'IT Operations', status: 'offline', avatar: 'https://i.pravatar.cc/150?u=15' },
+    { id: 15, name: 'Mia Wong', role: 'Customer Success', department: 'Support', status: 'online', avatar: 'https://i.pravatar.cc/150?u=16' },
+    { id: 16, name: 'Noah Adams', role: 'Full Stack Dev', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=17' },
+    { id: 17, name: 'Ava Martinez', role: 'UI Designer', department: 'Design', status: 'online', avatar: 'https://i.pravatar.cc/150?u=18' },
+    { id: 18, name: 'William Clark', role: 'Cloud Architect', department: 'Engineering', status: 'idle', avatar: 'https://i.pravatar.cc/150?u=19' },
+    { id: 19, name: 'Charlotte King', role: 'Product Analyst', department: 'Product', status: 'online', avatar: 'https://i.pravatar.cc/150?u=20' },
+    { id: 20, name: 'Lucas Scott', role: 'Sales Manager', department: 'Sales', status: 'online', avatar: 'https://i.pravatar.cc/150?u=21' },
+    { id: 21, name: 'Amelia Young', role: 'HR Coordinator', department: 'Human Resources', status: 'offline', avatar: 'https://i.pravatar.cc/150?u=22' },
+    { id: 22, name: 'Benjamin Hall', role: 'Network Engineer', department: 'IT Operations', status: 'online', avatar: 'https://i.pravatar.cc/150?u=23' },
+    { id: 23, name: 'Evelyn Wright', role: 'Social Media Lead', department: 'Marketing', status: 'online', avatar: 'https://i.pravatar.cc/150?u=24' },
+    { id: 24, name: 'Oliver Baker', role: 'Support Lead', department: 'Support', status: 'idle', avatar: 'https://i.pravatar.cc/150?u=25' },
+    { id: 25, name: 'Abigail Perez', role: 'Mobile Dev', department: 'Engineering', status: 'online', avatar: 'https://i.pravatar.cc/150?u=26' }
 ];
 
 export const activities = [
@@ -35,10 +73,25 @@ export const activities = [
 ];
 
 export const topApps = [
-    { name: 'VS Code', time: '4h 30m', category: 'Productivity', productivityScore: 95 },
-    { name: 'Slack', time: '1h 15m', category: 'Communication', productivityScore: 80 },
-    { name: 'Google Chrome', time: '2h 45m', category: 'Browsing', productivityScore: 70 },
-    { name: 'Zoom', time: '1h 30m', category: 'Communication', productivityScore: 90 },
+    { name: 'Visual Studio Code', time: '4h 30m', category: 'Development', percent: 45, color: 'text-blue-500', icon: 'Monitor' },
+    { name: 'Figma', time: '2h 20m', category: 'Design', percent: 25, color: 'text-pink-500', icon: 'Layout' },
+    { name: 'Slack', time: '1h 15m', category: 'Communication', percent: 20, color: 'text-purple-500', icon: 'Zap' },
+    { name: 'Postman', time: '1h 05m', category: 'Development', percent: 12, color: 'text-orange-500', icon: 'Shield' },
+    { name: 'Discord', time: '45m', category: 'Communication', percent: 8, color: 'text-indigo-500', icon: 'Smartphone' },
+    { name: 'Docker Desktop', time: '30m', category: 'Development', percent: 5, color: 'text-blue-600', icon: 'Monitor' },
+    { name: 'Zoom', time: '1h 30m', category: 'Communication', percent: 15, color: 'text-blue-400', icon: 'Monitor' },
+    { name: 'Notion', time: '2h 10m', category: 'Productivity', percent: 18, color: 'text-slate-700', icon: 'Layout' },
+];
+
+export const topWebsites = [
+    { name: 'github.com', time: '3h 15m', category: 'Development', percent: 38, color: 'text-slate-900', icon: 'Globe' },
+    { name: 'stackoverflow.com', time: '1h 45m', category: 'Development', percent: 22, color: 'text-orange-600', icon: 'Globe' },
+    { name: 'notion.so', time: '2h 10m', category: 'Productivity', percent: 18, color: 'text-slate-700', icon: 'Globe' },
+    { name: 'gmail.com', time: '55m', category: 'Communication', percent: 12, color: 'text-red-500', icon: 'Globe' },
+    { name: 'jira.com', time: '1h 20m', category: 'Management', percent: 15, color: 'text-blue-600', icon: 'Globe' },
+    { name: 'linkedin.com', time: '30m', category: 'Browsing', percent: 5, color: 'text-sky-700', icon: 'Globe' },
+    { name: 'medium.com', time: '45m', category: 'Browsing', percent: 8, color: 'text-black', icon: 'Globe' },
+    { name: 'youtube.com', time: '1h 05m', category: 'Entertainment', percent: 10, color: 'text-red-600', icon: 'Globe' },
 ];
 
 export const screenshots = [
@@ -168,4 +221,67 @@ export const heatmapData = [
     { hour: '4pm', Mon: 88, Tue: 90, Wed: 89, Thu: 92, Fri: 85, Sat: 10, Sun: 8 },
     { hour: '6pm', Mon: 60, Tue: 55, Wed: 58, Thu: 62, Fri: 50, Sat: 8, Sun: 5 },
     { hour: '10pm', Mon: 15, Tue: 12, Wed: 18, Thu: 20, Fri: 15, Sat: 5, Sun: 2 },
+];
+
+export const notifications = [
+    {
+        id: 1,
+        title: 'High Activity Detected',
+        description: 'John Doe has exceeded 90% activity threshold in the last hour. This might indicate unauthorized browsing or high manual data entry.',
+        time: '2 mins ago',
+        date: 'Feb 13, 2026',
+        type: 'alert',
+        unread: true,
+        category: 'Monitoring'
+    },
+    {
+        id: 2,
+        title: 'Payroll Generated Successfully',
+        description: 'Monthly payroll for January 2026 has been processed for all 45 employees. You can now download the reports from the Payroll section.',
+        time: '1 hour ago',
+        date: 'Feb 13, 2026',
+        type: 'success',
+        unread: true,
+        category: 'Finance'
+    },
+    {
+        id: 3,
+        title: 'New Policy Update',
+        description: 'The standard attendance policy has been updated. All managers are required to review the new overtime calculation rules.',
+        time: '3 hours ago',
+        date: 'Feb 13, 2026',
+        type: 'info',
+        unread: false,
+        category: 'Compliance'
+    },
+    {
+        id: 4,
+        title: 'System Maintenance Scheduled',
+        description: 'Employee Management portal will be down for scheduled maintenance on Sunday, Feb 15, from 02:00 AM to 04:00 AM IST.',
+        time: '5 hours ago',
+        date: 'Feb 13, 2026',
+        type: 'info',
+        unread: true,
+        category: 'System'
+    },
+    {
+        id: 5,
+        title: 'Multiple Login Failures',
+        description: 'Unusual login attempts detected for account admin@company.com from IP 192.168.1.105.',
+        time: 'Yesterday',
+        date: 'Feb 12, 2026',
+        type: 'alert',
+        unread: false,
+        category: 'Security'
+    },
+    {
+        id: 6,
+        title: 'Compliance Audit Completed',
+        description: 'The quarterly compliance audit has been finalized with 100% adherence to regional labor laws.',
+        time: 'Yesterday',
+        date: 'Feb 12, 2026',
+        type: 'success',
+        unread: false,
+        category: 'Compliance'
+    }
 ];

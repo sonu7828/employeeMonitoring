@@ -32,13 +32,25 @@ const MOCK_NOTIFICATIONS = [
     }
 ];
 
+import { useRealTime } from '../hooks/RealTimeContext';
+
 export function Header({ onMenuClick }) {
     const { theme, toggleTheme } = useTheme();
     const navigate = useNavigate();
     const user = auth.getUser();
+    const { notifications: liveNotifications } = useRealTime();
     const [showNotifications, setShowNotifications] = useState(false);
     const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
     const notificationRef = useRef(null);
+
+    useEffect(() => {
+        // Merge initial mock notifications with live ones
+        setNotifications(prev => {
+            const merged = [...liveNotifications, ...prev];
+            // Remove duplicates by ID
+            return merged.filter((v, i, a) => a.findIndex(t => t.id === v.id) === i).slice(0, 10);
+        });
+    }, [liveNotifications]);
 
     const unreadCount = notifications.filter(n => n.unread).length;
 
@@ -84,18 +96,21 @@ export function Header({ onMenuClick }) {
                     <button
                         onClick={() => setShowNotifications(!showNotifications)}
                         className={clsx(
-                            "relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors",
+                            "relative flex h-10 w-10 items-center justify-center rounded-lg transition-all active:scale-95",
                             showNotifications ? "bg-primary-50 text-primary-600 dark:bg-primary-900/20" : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                         )}
                     >
-                        <Bell size={20} />
+                        <Bell size={20} className={unreadCount > 0 ? "animate-pulse" : ""} />
                         {unreadCount > 0 && (
-                            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-950"></span>
+                            <span className="absolute right-2.5 top-2.5 flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500 ring-2 ring-white dark:ring-slate-950"></span>
+                            </span>
                         )}
                     </button>
 
                     {showNotifications && (
-                        <div className="absolute right-0 mt-2 w-[320px] md:w-80 origin-top-right rounded-2xl border border-slate-200 bg-white shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none dark:border-slate-800 dark:bg-slate-900 animate-in fade-in slide-in-from-top-1">
+                        <div className="fixed left-4 right-4 top-[4.5rem] w-auto md:absolute md:right-0 md:top-full md:left-auto md:w-80 md:mt-2 origin-top-right rounded-2xl border border-slate-200 bg-white shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none dark:border-slate-800 dark:bg-slate-900 animate-in fade-in slide-in-from-top-1 z-50">
                             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                                 <h3 className="text-sm font-bold dark:text-white">Notifications</h3>
                                 <button
