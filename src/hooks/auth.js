@@ -1,20 +1,26 @@
-import { useState, useCallback } from 'react';
+import { apiFetch } from '../utils/api';
 
 const AUTH_KEY = 'ems_auth_session';
 
 export const auth = {
-    login: (email, password) => {
-        // Mock authentication logic
-        // Any email/password is valid for this demo
-        const session = {
-            id: '1',
-            email: email,
-            name: 'Jane Smith',
-            role: 'Admin',
-            token: 'mock-jwt-token-' + Date.now()
-        };
-        localStorage.setItem(AUTH_KEY, JSON.stringify(session));
-        return session;
+    login: async (email, password) => {
+        const response = await apiFetch('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+        });
+
+        if (response.success) {
+            const session = {
+                id: response.data.user.id,
+                email: response.data.user.email,
+                name: response.data.user.name,
+                role: response.data.user.role,
+                token: response.data.accessToken
+            };
+            localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+            return session;
+        }
+        throw new Error('Login failed');
     },
     logout: () => {
         localStorage.removeItem(AUTH_KEY);
@@ -31,10 +37,15 @@ export const auth = {
 export function useAuth() {
     const [user, setUser] = useState(auth.getUser());
 
-    const login = useCallback((email, password) => {
-        const newUser = auth.login(email, password);
-        setUser(newUser);
-        return newUser;
+    const login = useCallback(async (email, password) => {
+        try {
+            const newUser = await auth.login(email, password);
+            setUser(newUser);
+            return newUser;
+        } catch (error) {
+            console.error('Login error:', error);
+            throw error;
+        }
     }, []);
 
     const logout = useCallback(() => {

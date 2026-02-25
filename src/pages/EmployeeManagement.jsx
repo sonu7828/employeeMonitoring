@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Search,
     Filter,
@@ -20,22 +20,42 @@ import {
     ChevronDown,
     EyeOff
 } from 'lucide-react';
-import { useRealTime } from '../hooks/RealTimeContext';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { apiFetch } from '../utils/api';
 
 const cn = (...inputs) => twMerge(clsx(inputs));
 
 // --- New Components for Privacy Controls ---
 
 const TransparencyModal = ({ isOpen, onClose, employee }) => {
+    const [summary, setSummary] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (isOpen && employee) {
+            const fetchSummary = async () => {
+                try {
+                    setLoading(true);
+                    const data = await apiFetch(`/employees/${employee.id}/data-summary`);
+                    setSummary(data);
+                } catch (error) {
+                    console.error('Failed to fetch data summary:', error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            fetchSummary();
+        }
+    }, [isOpen, employee]);
+
     if (!isOpen || !employee) return null;
 
     const dataTypes = [
-        { name: 'Application Tracking', status: 'Enabled', desc: 'Records active window titles and usage duration.' },
-        { name: 'Screenshot Monitoring', status: 'Smart Blur', desc: 'Captures screen every 5-10 mins with sensitive data blurring.' },
-        { name: 'Location Tracking', status: 'Shift Only', desc: 'GPS tracking active only during designated work hours.' },
-        { name: 'Activity Levels', status: 'Enabled', desc: 'Keystroke and mouse movement frequency (no logging).' }
+        { name: 'Application Tracking', status: 'Enabled', count: summary?.totalTasks || 0, label: 'Tasks', desc: 'Records active window titles and usage duration.' },
+        { name: 'Screenshot Monitoring', status: 'Smart Blur', count: summary?.totalScreenshots || 0, label: 'Captures', desc: 'Captures screen every 5-10 mins with sensitive data blurring.' },
+        { name: 'Time Entries', status: 'Verified', count: summary?.totalTimeEntries || 0, label: 'Logs', desc: 'Manual and automated work logs for payroll.' },
+        { name: 'Attendance Record', status: 'Operational', count: summary?.attendanceDays || 0, label: 'Days', desc: 'Daily check-in/out and shift adherence tracking.' }
     ];
 
     return (
@@ -57,41 +77,55 @@ const TransparencyModal = ({ isOpen, onClose, employee }) => {
                 </div>
 
                 <div className="space-y-4 mb-8">
-                    <div className="grid grid-cols-2 gap-3 mb-6">
-                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Tracking Hours</p>
-                            <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                <Clock size={14} className="text-primary-500" /> 09:00 - 18:00
-                            </p>
+                    {loading ? (
+                        <div className="py-20 flex items-center justify-center">
+                            <div className="h-8 w-8 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
                         </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Frequency</p>
-                            <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                <ShieldCheck size={14} className="text-emerald-500" /> Every 5 Min
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="space-y-3">
-                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Monitored Data Types</h4>
-                        {dataTypes.map((type, i) => (
-                            <div key={i} className="group p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-primary-200 dark:hover:border-primary-900/40 transition-all hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                <div className="flex items-center justify-between mb-1">
-                                    <span className="text-sm font-black text-slate-800 dark:text-slate-200">{type.name}</span>
-                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 uppercase tracking-tighter">
-                                        {type.status}
-                                    </span>
+                    ) : (
+                        <>
+                            <div className="grid grid-cols-2 gap-3 mb-6">
+                                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Compliance Incidents</p>
+                                    <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                        <ShieldCheck size={14} className={summary?.complianceIncidents > 0 ? "text-amber-500" : "text-emerald-500"} />
+                                        {summary?.complianceIncidents || 0} Issues
+                                    </p>
                                 </div>
-                                <p className="text-[11px] font-medium text-slate-400 leading-tight">{type.desc}</p>
+                                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Frequency</p>
+                                    <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Clock size={14} className="text-primary-500" /> Every 5 Min
+                                    </p>
+                                </div>
                             </div>
-                        ))}
-                    </div>
+
+                            <div className="space-y-3">
+                                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Monitored Data Stats</h4>
+                                {dataTypes.map((type, i) => (
+                                    <div key={i} className="group p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-primary-200 dark:hover:border-primary-900/40 transition-all hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
+                                        <div className="flex items-center justify-between mb-1">
+                                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">{type.name}</span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 uppercase tracking-tighter">
+                                                    {type.count} {type.label}
+                                                </span>
+                                                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 uppercase tracking-tighter">
+                                                    {type.status}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <p className="text-[11px] font-medium text-slate-400 leading-tight">{type.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
                 </div>
 
                 <div className="bg-amber-50 dark:bg-amber-900/10 rounded-2xl p-4 border border-amber-100 dark:border-amber-900/20 flex gap-3 items-start mb-8">
                     <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
                     <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400 leading-relaxed">
-                        Last monitoring activity detected 4 minutes ago. All data is encrypted and subject to the company's Privacy Policy.
+                        Activity summaries are generated once every hour. All data is encrypted and subject to the company's Privacy Policy.
                     </p>
                 </div>
 
@@ -197,15 +231,21 @@ const EmployeeRow = ({ employee, onSelect, onTransparencyClick }) => {
         >
             <td className="px-4 py-2 md:px-6 md:py-5 block md:table-cell w-full md:w-auto">
                 <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 md:h-12 md:w-12 shrink-0 rounded-2xl border-2 border-white dark:border-slate-700 shadow-sm overflow-hidden group-hover:scale-105 transition-transform">
-                        <img src={employee.avatar} className="h-full w-full object-cover" alt="" />
+                    <div className="h-10 w-10 md:h-12 md:w-12 shrink-0 rounded-2xl border-2 border-white dark:border-slate-700 shadow-sm overflow-hidden group-hover:scale-105 transition-transform bg-slate-100">
+                        {employee.avatarUrl ? (
+                            <img src={employee.avatarUrl} className="h-full w-full object-cover" alt="" />
+                        ) : (
+                            <div className="h-full w-full flex items-center justify-center bg-primary-50 text-primary-600 font-black text-lg uppercase">
+                                {employee.name?.charAt(0) || '?'}
+                            </div>
+                        )}
                     </div>
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-black text-slate-900 dark:text-white truncate break-words">{employee.name}</p>
                         <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{employee.role}</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{employee.position || employee.role}</p>
                             <span className="md:hidden inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[9px] font-bold text-slate-500">
-                                {employee.department}
+                                {employee.department?.name || 'Unassigned'}
                             </span>
                         </div>
                     </div>
@@ -213,7 +253,7 @@ const EmployeeRow = ({ employee, onSelect, onTransparencyClick }) => {
             </td>
             <td className="px-4 py-2 md:px-6 md:py-5 hidden sm:table-cell">
                 <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-400">
-                    {employee.department}
+                    {employee.department?.name || 'Unassigned'}
                 </span>
             </td>
             <td className="px-4 py-2 md:px-6 md:py-5 block md:table-cell w-full md:w-auto">
@@ -294,12 +334,14 @@ const EmployeeRow = ({ employee, onSelect, onTransparencyClick }) => {
 };
 
 export function EmployeeManagement() {
-    const { employees, addEmployee, deleteEmployee, updateEmployee } = useRealTime();
-
+    const [realEmployees, setRealEmployees] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [isLoadingData, setIsLoadingData] = useState(true);
+    const [stats, setStats] = useState({ total: 0 });
     const [selectedEmployee, setSelectedEmployee] = useState(null);
     const [transparencyEmployee, setTransparencyEmployee] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const [filterStatus, setFilterStatus] = useState('All'); // All, online, idle, offline
+    const [filterStatus, setFilterStatus] = useState('All');
     const [showAddModal, setShowAddModal] = useState(false);
     const [isPrivacyExpanded, setIsPrivacyExpanded] = useState(false);
 
@@ -317,44 +359,78 @@ export function EmployeeManagement() {
         return () => { document.body.style.overflow = 'unset'; };
     }, [selectedEmployee, transparencyEmployee, showAddModal]);
 
-    // Reset page when search or filters change
+    const fetchDepartments = useCallback(async () => {
+        try {
+            const response = await apiFetch('/departments');
+            setDepartments(response.data || []);
+        } catch (error) {
+            console.error('Failed to fetch departments:', error);
+        }
+    }, []);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            setIsLoadingData(true);
+            const params = new URLSearchParams();
+            if (searchQuery) params.append('search', searchQuery);
+            if (filterStatus !== 'All') params.append('status', filterStatus.toLowerCase());
+            params.append('page', currentPage);
+            params.append('pageSize', itemsPerPage);
+
+            const response = await apiFetch(`/employees?${params.toString()}`);
+            setRealEmployees(response.data || []);
+            setStats({ total: response.meta?.total || 0 });
+        } catch (error) {
+            console.error('Failed to fetch employees:', error);
+        } finally {
+            setIsLoadingData(false);
+        }
+    }, [searchQuery, filterStatus, currentPage, itemsPerPage]);
+
     useEffect(() => {
-        setCurrentPage(1);
-    }, [searchQuery, filterStatus]);
+        fetchEmployees();
+        fetchDepartments();
+    }, [fetchEmployees, fetchDepartments]);
 
-    const filteredEmployees = employees.filter(emp => {
-        const matchesSearch = emp.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            emp.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            emp.department.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesFilter = filterStatus === 'All' || emp.status === filterStatus.toLowerCase();
-        return matchesSearch && matchesFilter;
-    });
-
-    // Pagination Logic
-    const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const paginatedEmployees = filteredEmployees.slice(startIndex, startIndex + itemsPerPage);
-
-    const handleAddEmployee = (e) => {
+    const handleAddEmployee = async (e) => {
         e.preventDefault();
         const formData = new FormData(e.target);
-
-        const newEmp = {
-            name: formData.get('name'),
-            role: formData.get('role'),
-            department: formData.get('department'),
-            // other fields handled by addEmployee context method
-        };
-        addEmployee(newEmp);
-        setShowAddModal(false);
-    };
-
-    const handleDelete = (id) => {
-        if (confirm('Are you sure you want to deactivate this employee?')) {
-            deleteEmployee(id);
-            setSelectedEmployee(null);
+        try {
+            const newEmp = {
+                name: formData.get('name'),
+                position: formData.get('role'),
+                email: formData.get('email'), // Need email for creation
+                departmentId: formData.get('departmentId'),
+            };
+            await apiFetch('/employees', {
+                method: 'POST',
+                body: JSON.stringify(newEmp),
+            });
+            setShowAddModal(false);
+            fetchEmployees();
+        } catch (error) {
+            alert(error.message);
         }
     };
+
+    const handleDelete = async (id) => {
+        if (confirm('Are you sure you want to deactivate this employee?')) {
+            try {
+                await apiFetch(`/employees/${id}`, { method: 'DELETE' });
+                setSelectedEmployee(null);
+                fetchEmployees();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+    };
+
+    // Derived values for UI compatibility
+    const totalPages = Math.ceil(stats.total / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const paginatedEmployees = realEmployees;
+    const filteredEmployees = realEmployees; // Used for "No results" and count displays
+    const totalMatchingMembers = stats.total;
 
     return (
         <div className="relative space-y-6 pb-20 max-w-full overflow-x-hidden box-border px-4 md:px-0">
@@ -417,7 +493,7 @@ export function EmployeeManagement() {
                     </div>
                     <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <UserCheck size={14} className="text-emerald-500" />
-                        {filteredEmployees.length} Team Members
+                        {totalMatchingMembers} Team Members
                     </div>
                 </div>
                 <div className="overflow-x-hidden md:overflow-x-auto">
@@ -432,7 +508,7 @@ export function EmployeeManagement() {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50 block md:table-row-group">
-                            {paginatedEmployees.map((emp) => (
+                            {(paginatedEmployees || []).map((emp) => (
                                 <EmployeeRow
                                     key={emp.id}
                                     employee={emp}
@@ -461,7 +537,7 @@ export function EmployeeManagement() {
                 {totalPages > 1 && (
                     <div className="px-8 py-6 border-t border-slate-50 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                            Showing <span className="text-slate-900 dark:text-white">{startIndex + 1}</span> to <span className="text-slate-900 dark:text-white">{Math.min(startIndex + itemsPerPage, filteredEmployees.length)}</span> of <span className="text-slate-900 dark:text-white">{filteredEmployees.length}</span> members
+                            Showing <span className="text-slate-900 dark:text-white">{startIndex + 1}</span> to <span className="text-slate-900 dark:text-white">{Math.min(startIndex + itemsPerPage, totalMatchingMembers)}</span> of <span className="text-slate-900 dark:text-white">{totalMatchingMembers}</span> members
                         </div>
                         <div className="flex items-center gap-2">
                             <button
@@ -524,14 +600,17 @@ export function EmployeeManagement() {
                                 <input required name="role" type="text" placeholder="e.g. Senior Developer" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold focus:border-primary-500 focus:bg-white focus:outline-none transition-all" />
                             </div>
                             <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Email Address</label>
+                                <input required name="email" type="email" placeholder="e.g. robert@company.com" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold focus:border-primary-500 focus:bg-white focus:outline-none transition-all" />
+                            </div>
+                            <div className="space-y-2">
                                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">Department</label>
                                 <div className="relative">
-                                    <select required name="department" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold text-slate-700 focus:border-primary-500 focus:bg-white focus:outline-none appearance-none transition-all cursor-pointer">
-                                        <option value="Engineering">Engineering</option>
-                                        <option value="Product">Product</option>
-                                        <option value="Design">Design</option>
-                                        <option value="Marketing">Marketing</option>
-                                        <option value="Legal">Legal</option>
+                                    <select required name="departmentId" className="w-full px-5 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-sm font-bold text-slate-700 focus:border-primary-500 focus:bg-white focus:outline-none appearance-none transition-all cursor-pointer">
+                                        <option value="">Select Department</option>
+                                        {(departments || []).map(dept => (
+                                            <option key={dept.id} value={dept.id}>{dept.name}</option>
+                                        ))}
                                     </select>
                                     <ChevronRight className="absolute right-5 top-1/2 -translate-y-1/2 rotate-90 text-slate-400 pointer-events-none" size={16} />
                                 </div>
@@ -560,16 +639,23 @@ export function EmployeeManagement() {
                             <div className="flex flex-col items-center text-center">
                                 <div className="h-32 w-32 rounded-full ring-8 ring-slate-50 dark:ring-slate-800/50 p-1 mb-6 shadow-xl relative">
                                     <div className="absolute inset-0 rounded-full border-2 border-white dark:border-slate-700"></div>
-                                    <img src={selectedEmployee.avatar} className="h-full w-full rounded-full object-cover" alt="" />
+                                    {selectedEmployee.avatarUrl ? (
+                                        <img src={selectedEmployee.avatarUrl} className="h-full w-full rounded-full object-cover" alt="" />
+                                    ) : (
+                                        <div className="h-full w-full rounded-full flex items-center justify-center bg-primary-50 text-primary-600 font-black text-3xl uppercase">
+                                            {selectedEmployee.name?.charAt(0) || '?'}
+                                        </div>
+                                    )}
                                     <div className={`absolute bottom-2 right-2 h-6 w-6 rounded-full ring-4 ring-white dark:ring-slate-900 ${selectedEmployee.status === 'online' ? 'bg-emerald-500' :
-                                        selectedEmployee.status === 'idle' ? 'bg-amber-500' : 'bg-slate-300'
+                                        selectedEmployee.status === 'idle' ? 'bg-amber-500' :
+                                            selectedEmployee.status === 'offline' ? 'bg-slate-300' : 'bg-red-500'
                                         }`}></div>
                                 </div>
                                 <h4 className="text-2xl font-black text-slate-900 dark:text-white mb-1">{selectedEmployee.name}</h4>
-                                <p className="text-sm font-bold text-primary-600 mb-4">{selectedEmployee.role}</p>
+                                <p className="text-sm font-bold text-primary-600 mb-4">{selectedEmployee.position || selectedEmployee.role}</p>
                                 <div className="flex items-center gap-2">
-                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-500 border border-slate-200 dark:border-slate-700">{selectedEmployee.department}</span>
-                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-400 font-mono border border-slate-200 dark:border-slate-700">ID: {selectedEmployee.id.toString().slice(-4)}</span>
+                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-500 border border-slate-200 dark:border-slate-700">{selectedEmployee.department?.name || 'Unassigned'}</span>
+                                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-slate-400 font-mono border border-slate-200 dark:border-slate-700">ID: {selectedEmployee.employeeId || selectedEmployee.id.toString().slice(-4)}</span>
                                 </div>
                             </div>
 
